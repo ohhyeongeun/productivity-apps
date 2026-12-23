@@ -1,0 +1,6 @@
+output/
+node_modules/
+.DS_Store
+Thumbs.db
+# 실제 개인정보가 담긴 프로필은 올리지 않기
+skills/my-doc-style/profile.local.md

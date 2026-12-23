@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 생산성 앱 모음</title>
+<style>
+  :root{--b:#1428A0;--l:#E3E7F3;--m:#6B7280}
+  body{margin:0;font-family:Pretendard,"Malgun Gothic",sans-serif;background:#F6F8FD;color:#111}
+  main{max-width:960px;margin:0 auto;padding:48px 22px}
+  h1{font-size:28px;margin:0 0 8px}p.lead{color:var(--m);margin:0 0 28px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  a.card{display:block;background:#fff;border:1px solid var(--l);border-radius:14px;padding:22px;text-decoration:none;color:inherit}
+  a.card:hover{border-color:var(--b);box-shadow:0 4px 16px rgba(20,40,160,.08)}
+  .card h2{font-size:17px;margin:8px 0 6px;color:var(--b)}.card p{font-size:13px;color:#444;line-height:1.6;margin:0}
+  .e{font-size:30px}.demo{display:inline-block;margin-top:12px;font-size:12px;color:var(--b)}
+  footer{margin-top:36px;font-size:12px;color:var(--m);line-height:1.7}
+</style>
+</head>
+<body>
+<main>
+  <h1>🧰 업무 생산성 앱 모음</h1>
+  <p class="lead">설치 없이 브라우저에서 바로 쓰는 HTML 앱 3종입니다. 데이터는 브라우저 밖으로 나가지 않습니다.</p>
+  <div class="grid">
+    <a class="card" href="apps/sales_dashboard.html?demo"><div class="e">📊</div><h2>업무 데이터 분석</h2>
+      <p>CSV·XLSX 영업실적을 진단·정제하고 KPI, 월별·지역별·제품군별 매출, 목표 달성률, 인사이트 3줄을 자동으로 만듭니다.</p><span class="demo">샘플로 열기 →</span></a>
+    <a class="card" href="apps/doc_writer.html"><div class="e">✍️</div><h2>개인 맞춤 문서 작성</h2>
+      <p>주간업무보고·회의결과보고·협조요청메일을 내 문체 규칙으로 작성합니다. 내 이름·서명 설정, 금지어 점검, Word 내려받기.</p><span class="demo">열기 →</span></a>
+    <a class="card" href="apps/meeting_prep.html?demo"><div class="e">🗓️</div><h2>일정 · 회의 준비</h2>
+      <p>주간 캘린더, 시간 겹침·오류 경고, 참석자·안건·미완료 액션아이템 브리핑, 회의록 템플릿, .ics 내보내기.</p><span class="demo">샘플로 열기 →</span></a>
+  </div>
+  <footer>샘플 데이터의 이름·회사·연락처는 모두 실습용 가상 데이터입니다. · MIT License</footer>
+</main>
+</body>
+</html>

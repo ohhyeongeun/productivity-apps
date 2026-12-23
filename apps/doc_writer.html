@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인 맞춤 문서 작성 앱</title>
+<style>
+  :root{--b:#1428A0;--t:#EEF1FB;--l:#E3E7F3;--m:#6B7280;--r:#D64545}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Pretendard,"Malgun Gothic",sans-serif;background:#F6F8FD;color:#111}
+  header{background:#fff;border-bottom:1px solid var(--l);padding:18px 28px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:20px;margin:0}header span{color:var(--m);font-size:13px;flex:1}
+  header a{font-size:13px;color:var(--b)}
+  main{max-width:1240px;margin:0 auto;padding:22px;display:grid;grid-template-columns:420px 1fr;gap:18px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--l);border-radius:14px;padding:18px}
+  .types{display:flex;gap:8px;margin-bottom:14px}
+  .types button{flex:1;padding:10px;border:1px solid var(--l);background:#fff;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px}
+  .types button.on{background:var(--b);color:#fff;border-color:var(--b);font-weight:700}
+  label{display:block;font-size:12px;font-weight:700;margin:10px 0 4px;color:#333}
+  input,textarea{width:100%;font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--l);border-radius:8px}
+  textarea{min-height:58px;resize:vertical}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  button.b{font-family:inherit;font-size:13px;padding:8px 12px;border-radius:8px;border:1px solid var(--b);background:#fff;color:var(--b);cursor:pointer}
+  button.pri{background:var(--b);color:#fff}
+  #preview{white-space:pre-wrap;line-height:1.75;font-size:14px;min-height:420px;border:1px solid var(--l);border-radius:10px;padding:20px;background:#FCFDFF}
+  mark.bad{background:none;border-bottom:2px solid var(--r);color:var(--r)}
+  mark.need{background:#FFF4D6}
+  #checks li{font-size:13px;margin:5px 0}
+  .ok{color:#2E8B57}.ng{color:var(--r)}
+  .note{font-size:12px;color:var(--m)}
+  dialog{border:1px solid var(--l);border-radius:14px;padding:22px;width:min(460px,92vw)}
+  dialog::backdrop{background:rgba(11,20,69,.35)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+</style>
+</head>
+<body>
+<header><h1>✍️ 개인 맞춤 문서 작성 앱</h1><span id="who"></span><button class="b" id="openProfile">⚙ 내 정보 설정</button><a href="../index.html">← 앱 목록</a></header>
+<main>
+  <section class="card">
+    <div class="types" id="types"></div>
+    <div class="bar"><button class="b" id="example">예시 메모 불러오기</button><button class="b" id="today">오늘 날짜 넣기</button><button class="b" id="reset">입력 지우기</button></div>
+    <div id="form"></div>
+  </section>
+  <section class="card">
+    <div class="bar">
+      <button class="b pri" id="copy">복사</button><button class="b" id="fix">금지어 자동 바꾸기</button>
+      <button class="b" id="txt">.txt 내려받기</button><button class="b" id="doc">Word(.doc) 내려받기</button>
+    </div>
+    <div id="preview"></div>
+    <h3 style="font-size:14px;margin:16px 0 6px">✅ 문체 점검</h3><ul id="checks"></ul>
+    <p class="note">※ 입력한 내용과 내 정보는 이 브라우저(localStorage)에만 저장되고 외부로 보내지 않습니다.</p>
+  </section>
+</main>
+
+<dialog id="profile">
+  <h3 style="margin:0 0 6px">⚙ 내 정보 설정</h3>
+  <p class="note" style="margin:0 0 8px">문서의 작성자·인사말·서명에 자동으로 들어갑니다.</p>
+  <div class="grid2">
+    <div><label>이름</label><input id="p_name"></div>
+    <div><label>직함</label><input id="p_title" placeholder="예: 책임, 대리, 학생"></div>
+    <div><label>소속(부서·학과)</label><input id="p_dept"></div>
+    <div><label>조직(회사·학교)</label><input id="p_org"></div>
+    <div><label>전화</label><input id="p_phone"></div>
+    <div><label>이메일</label><input id="p_email"></div>
+  </div>
+  <label>주로 보고하는 대상</label><input id="p_boss" placeholder="예: 박성민 팀장님">
+  <label>추가 금지어 (쉼표로 구분, '단어=바꿀말' 가능)</label><input id="p_banned" placeholder="예: 아무튼, 케바케=경우에 따라">
+  <div class="bar" style="margin-top:16px;justify-content:flex-end">
+    <button class="b" id="p_default">예시값으로</button><button class="b" id="p_cancel">취소</button><button class="b pri" id="p_save">저장</button>
+  </div>
+</dialog>
+<script>
+/* ===== CORE-START: 문체 규칙·템플릿 (tests/verify.mjs 에서 검증) ===== */
+const DEFAULT_PROFILE={name:"김종오",title:"책임",dept:"교육사업팀",org:"책쟁이",phone:"02-0000-1234",email:"jongo.kim@example.com",boss:"박성민 팀장님",banned:""};
+const BASE_BANNED={"아마":"","대충":"","좀":"","일단":"","나름":"","엄청":"매우","완전":"","대박":"","무조건":"반드시","어레인지":"조율","컨펌":"확인","핸들링":"처리","팔로업":"후속 조치"};
+const MAX_LEN=60;
+function signOf(p){return `${p.name} ${p.title} | ${p.dept}\n☎ ${p.phone} | ${p.email}`}
+function bannedOf(p){const o={...BASE_BANNED};String(p.banned||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(s=>{const [w,r='']=s.split('=');o[w.trim()]=r.trim()});return o}
+const T={
+ "주간업무보고":{fields:p=>({주차:"",부서:p.dept,작성자:p.name,핵심요약_1:"",핵심요약_2:"",완료업무:"",진행업무:"",다음주계획:"",이슈및요청:""}),
+  body:`[주간업무보고] {{주차}} {{부서}} ({{작성자}})\n\n■ 요약\n- {{핵심요약_1}}\n- {{핵심요약_2}}\n\n■ 완료 업무\n{{완료업무}}\n\n■ 진행 업무\n{{진행업무}}\n\n■ 다음 주 계획\n{{다음주계획}}\n\n■ 이슈 및 요청\n{{이슈및요청}}\n끝.`},
+ "회의결과보고":{fields:()=>({회의명:"",일시:"",장소:"",참석자:"",결정사항:"",할일:"",담당:"",기한:"",차기회의:""}),
+  body:`[회의결과보고] {{회의명}}\n\n■ 개요\n- 일시: {{일시}}\n- 장소: {{장소}}\n- 참석: {{참석자}}\n\n■ 결정 사항\n{{결정사항}}\n\n■ 후속 조치\n- {{할일}} / 담당: {{담당}} / 기한: {{기한}}\n\n■ 차기 회의\n- {{차기회의}}\n끝.`},
+ "협조요청메일":{fields:p=>({요청제목:"",보내는부서:p.dept,보내는사람:p.name,요청한줄:"",일시:"",장소:"",세부내용:"",회신기한:""}),
+  body:`제목: [협조요청] {{요청제목}}\n\n안녕하세요, {{보내는부서}} {{보내는사람}}입니다.\n{{요청한줄}}\n\n- 일시: {{일시}}\n- 장소: {{장소}}\n- 내용: {{세부내용}}\n\n{{회신기한}}까지 회신 부탁드립니다.\n감사합니다.\n\n{{서명}}`}
+};
+// 예시: sample-data/02_docs/이번주_업무메모.txt 를 항목별로 정리 (메모에 없는 내용은 [확인 필요])
+const EX={
+ "주간업무보고":{주차:"11월 4주차",핵심요약_1:"KINS 안티그래비티 교육 커리큘럼 최종 확인 완료",핵심요약_2:"수원 교육 만족도 4.7/5.0(응답 41명 중 38명)",
+  완료업무:"KINS 교육 커리큘럼 최종 확인, 30장 PPT 마무리\n창성전기 교육 장소 변경 확인(3층 대회의실, 인원 28명 → 32명)\n수원 교육 만족도 결과 정리: 4.7/5.0",
+  진행업무:"내년 상반기 교육 일정 초안 작성(1월 신규 과정 2개 오픈 목표)\n외부 강사 섭외 후속 조치: 견적 회신 대기\n12월 교육 교재 인쇄 발주: 부수 [확인 필요]",
+  다음주계획:"12. 2.(수) 사내 AI 활용 사례 공유회 발표(15분) 자료 작성\nKINS 실습 엑셀 1종 추가 제작",
+  이슈및요청:"창성전기 교육용 노트북 4대 추가 대여 필요 → 총무팀 협조 요청 예정\n교육장 와이파이 속도 사전 점검 필요\n사용량 한도 대비 예비 계정 2개 준비 요청"},
+ "협조요청메일":{요청제목:"12. 9.(수) 창성전기 교육용 노트북 대여 요청",요청한줄:"12. 9.(수) 창성전기 교육에 사용할 노트북 대여를 요청드립니다.",
+  일시:"2026. 12. 9.(수) 08:30~18:00",장소:"창성전기 3층 대회의실",세부내용:"노트북 4대 (크롬 브라우저 설치 필요)",회신기한:"12. 2.(수)"},
+ "회의결과보고":{회의명:"주간 전략회의",일시:"2026. 11. 18.(수) 09:00~09:50",장소:"본사 5층 소회의실",참석자:"박성민 팀장, 김종오 책임, 이수진 선임, 최현우 선임",
+  결정사항:"12월 교육부터 실습 비중을 50% 이상으로 조정\n교재는 확정 인원 + 10% 예비분으로 발주\n12월 2주차 기획회의에서 1월 신규 과정 2개 확정",
+  할일:"노트북 추가 대여 요청서 제출",담당:"김종오",기한:"2026. 12. 4.(금)",차기회의:"2026. 12. 7.(월) 09:00 주간 전략회의"}
+};
+const MULTI=/업무|계획|이슈|결정|내용/;
+function bullets(v){return v.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.startsWith('- ')?l:'- '+l).join('\n')}
+function buildText(type,vals,profile){
+  const s=T[type].body.replace('{{서명}}',signOf(profile));
+  return s.replace(/{{(.+?)}}/g,(m,k)=>{const v=(vals[k]||'').trim();if(!v)return '[확인 필요]';return /업무|계획|이슈|결정/.test(k)?bullets(v):v});
+}
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+function bannedRe(w){return new RegExp(`(^|[\\s(\\-])(${escRe(w)})(?=[\\s,.)을를이가은는도]|$)`,'gm')}
+function fixBanned(v,banned){Object.entries(banned).forEach(([w,r])=>{v=v.replace(bannedRe(w),(m,pre)=>pre+(r?r:'')).replace(/ {2,}/g,' ')});return v}
+function check(t,banned){
+  const bad=Object.keys(banned).reduce((n,w)=>n+(t.match(bannedRe(w))||[]).length,0);
+  const need=(t.match(/\[확인 필요\]/g)||[]).length;
+  const long=t.split('\n').filter(l=>l.replace(/^- /,'').length>MAX_LEN).length;
+  return {bad,need,long};
+}
+/* ===== CORE-END ===== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='productivity-apps.profile';
+let profile={...DEFAULT_PROFILE,...JSON.parse(localStorage.getItem(KEY)||'{}')};
+let cur="주간업무보고",vals=T[cur].fields(profile);
+function today(){const d=new Date();return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.(${'일월화수목금토'[d.getDay()]})`}
+function buildForm(){
+  $('#who').textContent=`작성자: ${profile.name} ${profile.title} · ${profile.dept}${profile.boss?' → '+profile.boss:''} · 금지어는 빨간 밑줄, 빈 항목은 [확인 필요]`;
+  $('#types').innerHTML=Object.keys(T).map(k=>`<button class="${k==cur?'on':''}" data-k="${k}">${k}</button>`).join('');
+  document.querySelectorAll('#types button').forEach(b=>b.onclick=()=>{cur=b.dataset.k;vals=T[cur].fields(profile);buildForm()});
+  $('#form').innerHTML=Object.keys(T[cur].fields(profile)).map(k=>`<label>${k.replace(/_/g,' ')}</label>${MULTI.test(k)?`<textarea data-k="${k}">${esc(vals[k]||'')}</textarea>`:`<input data-k="${k}" value="${esc(vals[k]||'')}">`}`).join('');
+  document.querySelectorAll('#form [data-k]').forEach(el=>el.oninput=()=>{vals[el.dataset.k]=el.value;render()});
+  render();
+}
+const text=()=>buildText(cur,vals,profile);
+function render(){const t=text(),banned=bannedOf(profile);let h=esc(t);
+  Object.keys(banned).forEach(w=>{h=h.replace(bannedRe(w),(m,pre,word)=>`${pre}<mark class="bad" title="금지어 → ${esc(banned[w]||'삭제')}">${word}</mark>`)});
+  h=h.replace(/\[확인 필요\]/g,'<mark class="need">[확인 필요]</mark>');$('#preview').innerHTML=h;
+  const c=check(t,banned);
+  $('#checks').innerHTML=[[c.bad==0,`금지어 ${c.bad}개`],[c.need==0,`[확인 필요] 항목 ${c.need}개`],[c.long==0,`${MAX_LEN}자를 넘는 문장 ${c.long}개`]]
+    .map(([ok,m])=>`<li class="${ok?'ok':'ng'}">${ok?'✔':'✖'} ${m}</li>`).join('');}
+$('#example').onclick=()=>{vals={...T[cur].fields(profile),...EX[cur]};buildForm()};
+$('#reset').onclick=()=>{vals=T[cur].fields(profile);buildForm()};
+$('#today').onclick=()=>{const k=Object.keys(T[cur].fields(profile)).find(k=>/일시|기한/.test(k));if(k){vals[k]=today();buildForm()}};
+$('#fix').onclick=()=>{const b=bannedOf(profile);Object.keys(vals).forEach(k=>vals[k]=fixBanned(vals[k]||'',b));buildForm()};
+$('#copy').onclick=()=>navigator.clipboard.writeText(text()).then(()=>alert('복사했습니다.'),()=>alert('복사 권한이 없습니다. 미리보기를 직접 선택해 복사해 주세요.'));
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+$('#txt').onclick=()=>dl(cur+'.txt',new Blob(['\uFEFF'+text()],{type:'text/plain'}));
+$('#doc').onclick=()=>dl(cur+'.doc',new Blob([`<html><head><meta charset="utf-8"></head><body style="font-family:'맑은 고딕';font-size:11pt">${esc(text()).replace(/\n/g,'<br>')}</body></html>`],{type:'application/msword'}));
+// 내 정보 설정
+const PF=['name','title','dept','org','phone','email','boss','banned'];
+function fillProfile(p){PF.forEach(k=>$('#p_'+k).value=p[k]||'')}
+$('#openProfile').onclick=()=>{fillProfile(profile);$('#profile').showModal()};
+$('#p_cancel').onclick=()=>$('#profile').close();
+$('#p_default').onclick=()=>fillProfile(DEFAULT_PROFILE);
+$('#p_save').onclick=()=>{const old=profile;profile={};PF.forEach(k=>profile[k]=$('#p_'+k).value.trim());
+  localStorage.setItem(KEY,JSON.stringify(profile));
+  // 이전 프로필 값이 그대로 들어 있던 칸은 새 값으로 교체
+  const map={작성자:'name',보내는사람:'name',부서:'dept',보내는부서:'dept'};
+  Object.entries(map).forEach(([f,k])=>{if(f in vals&&(!vals[f]||vals[f]==old[k]))vals[f]=profile[k]});
+  $('#profile').close();buildForm()};
+if(!localStorage.getItem(KEY))setTimeout(()=>$('#who').textContent+=' — ⚙ 내 정보 설정에서 내 이름·서명을 넣어 보세요',0);
+buildForm();
+</script>
+</body>
+</html>
